@@ -31,6 +31,7 @@ Route::prefix('admin/v1')->name('api.admin.')->group(function () {
 
         Route::post('metter/calculate', [\App\Modules\DeliveryCalculator\Controllers\DeliveryCalculatorApiController::class, 'calculatePrice'])->name('metter.calculate');
         Route::post('metter/zoning', [\App\Modules\DeliveryCalculator\Controllers\DeliveryCalculatorApiController::class, 'zoningPrice'])->name('metter.zoning');
+        Route::post('metter/zoning/save', [\App\Modules\DeliveryCalculator\Controllers\DeliveryCalculatorApiController::class, 'saveZoningPrices'])->name('metter.zoning.save');
 
         Route::get('orders/form-options', [OrderController::class, 'formOptions'])->name('orders.form-options');
         Route::post('orders/calculate-price', [OrderController::class, 'calculatePrice'])->name('orders.calculate-price');

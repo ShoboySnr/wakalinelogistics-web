@@ -3,6 +3,7 @@
 namespace App\Modules\DeliveryCalculator\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Admin\Models\ZonePrice;
 use App\Modules\DeliveryCalculator\Services\DeliveryPriceService;
 use App\Services\ZoneBatchDiscountService;
 use Illuminate\Http\Request;
@@ -181,16 +182,16 @@ class DeliveryCalculatorApiController extends Controller
         // per-request geocoding of an ambiguous area name). `area` is the label
         // used for zone detection and the delivery-address premium rules.
         $zonePoints = [
-            ['code' => 'A', 'zone' => 'Zone A', 'title' => 'Mainland — Ikeja & Alimosho', 'area' => 'Ikeja', 'lat' => 6.6018, 'lng' => 3.3515],
-            ['code' => 'B', 'zone' => 'Zone B', 'title' => 'Mainland — Ketu & Gbagada', 'area' => 'Gbagada', 'lat' => 6.5485, 'lng' => 3.3897],
-            ['code' => 'C', 'zone' => 'Zone C', 'title' => 'Mainland — Yaba, Surulere & Ebute Metta', 'area' => 'Yaba', 'lat' => 6.5095, 'lng' => 3.3711],
-            ['code' => 'D', 'zone' => 'Zone D', 'title' => 'Mainland — Festac & Mile 2', 'area' => 'Festac', 'lat' => 6.4668, 'lng' => 3.2870],
-            ['code' => 'E', 'zone' => 'Zone E', 'title' => 'Island — VI, Ikoyi & Lagos Island', 'area' => 'Victoria Island', 'lat' => 6.4281, 'lng' => 3.4219],
-            ['code' => 'F', 'zone' => 'Zone F', 'title' => 'Island — Lekki Phase 1 & 2, VGC & Chevron', 'area' => 'Lekki Phase 1', 'lat' => 6.4433, 'lng' => 3.4731],
-            ['code' => 'H', 'zone' => 'Zone H', 'title' => 'Interstate — Berger & Ojodu', 'area' => 'Ojodu Berger', 'lat' => 6.6386, 'lng' => 3.3836],
-            ['code' => 'I', 'zone' => 'Zone I', 'title' => 'Interstate — Ikorodu', 'area' => 'Ikorodu', 'lat' => 6.6194, 'lng' => 3.5105],
-            ['code' => 'K', 'zone' => 'Zone K', 'title' => 'Island — Ajah & Alpha Beach', 'area' => 'Ajah', 'lat' => 6.4698, 'lng' => 3.5852],
-            ['code' => 'L', 'zone' => 'Zone L', 'title' => 'Mainland — Oshodi & Isolo', 'area' => 'Oshodi', 'lat' => 6.5547, 'lng' => 3.3417],
+            ['code' => 'A', 'zone' => 'Zone A', 'title' => 'Mainland — Ikeja & Alimosho', 'area' => 'Ikeja', 'lat' => 6.6018, 'lng' => 3.3515, 'areas' => 'Ikeja, Allen, Alausa, Oregun, Opebi, Agege, Dopemu, Ogba, Omole, Iju, Abule Egba, Ikotun, Egbeda, Idimu, Igando, Ayobo, Ipaja, Akowonjo, Alagbado, Gowon Estate'],
+            ['code' => 'B', 'zone' => 'Zone B', 'title' => 'Mainland — Ketu & Gbagada', 'area' => 'Gbagada', 'lat' => 6.5485, 'lng' => 3.3897, 'areas' => 'Ketu, Alapere, Ojota, Ogudu, Kosofe, Maryland, Mende, Gbagada, Magodo, Shangisha, Anthony, Palmgroove, Onipanu, Fadeyi, Shomolu, Bariga, Oworonshoki, Ilupeju, Mushin, Mile 12'],
+            ['code' => 'C', 'zone' => 'Zone C', 'title' => 'Mainland — Yaba, Surulere & Ebute Metta', 'area' => 'Yaba', 'lat' => 6.5095, 'lng' => 3.3711, 'areas' => 'Yaba, Surulere, Ojuelegba, Lawanson, Costain, Eric Moore, Bode Thomas, Ebute Metta, Oyingbo, Ijora'],
+            ['code' => 'D', 'zone' => 'Zone D', 'title' => 'Mainland — Festac & Mile 2', 'area' => 'Festac', 'lat' => 6.4668, 'lng' => 3.2870, 'areas' => 'Festac, Amuwo Odofin, Mile 2, Apple Junction, Ago Palace'],
+            ['code' => 'E', 'zone' => 'Zone E', 'title' => 'Island — VI, Ikoyi & Lagos Island', 'area' => 'Victoria Island', 'lat' => 6.4281, 'lng' => 3.4219, 'areas' => 'Ikoyi, Banana Island, Parkview, Osborne, Falomo, Obalende, Victoria Island, Adeola Odeku, Ozumba Mbadiwe, Oniru, Lagos Island, Marina, CMS, Onikan, Balogun, Idumota'],
+            ['code' => 'F', 'zone' => 'Zone F', 'title' => 'Island — Lekki Phase 1 & 2, VGC & Chevron', 'area' => 'Lekki Phase 1', 'lat' => 6.4433, 'lng' => 3.4731, 'areas' => 'Lekki Phase 1 & 2, Ikate, Elegushi, Ilasan, Osapa London, Igbo Efon, Idado, Agungi, VGC, Ikota, Chevron, Orchid Road'],
+            ['code' => 'H', 'zone' => 'Zone H', 'title' => 'Interstate — Berger & Ojodu', 'area' => 'Ojodu Berger', 'lat' => 6.6386, 'lng' => 3.3836, 'areas' => 'Ojodu, Akiode, Berger, Ojodu Berger, Warewa, Arepo, Magboro'],
+            ['code' => 'I', 'zone' => 'Zone I', 'title' => 'Interstate — Ikorodu', 'area' => 'Ikorodu', 'lat' => 6.6194, 'lng' => 3.5105, 'areas' => 'Ikorodu, Agric, Owutu, Ijede, Imota, Ibeshe'],
+            ['code' => 'K', 'zone' => 'Zone K', 'title' => 'Island — Ajah & Alpha Beach', 'area' => 'Ajah', 'lat' => 6.4698, 'lng' => 3.5852, 'areas' => 'Ajah, Badore, Abraham Adesanya, Lekki Gardens, Alpha Beach'],
+            ['code' => 'L', 'zone' => 'Zone L', 'title' => 'Mainland — Oshodi & Isolo', 'area' => 'Oshodi', 'lat' => 6.5547, 'lng' => 3.3417, 'areas' => 'Oshodi, Bolade, Shogunle, Isolo, Okota, Ejigbo, Cele, Ajao Estate, Bucknor'],
         ];
 
         $pickup = $validated['pickup_address'];
@@ -206,33 +207,33 @@ class DeliveryCalculatorApiController extends Controller
         if ($pickupZone === 'Unknown Zone') {
             $pickupZone = \App\Modules\DeliveryCalculator\Helpers\ZoneDetector::detectZone($pickupGeo['formatted_address']);
         }
+        $pickupZone = $pickupZone === 'Unknown Zone' ? null : $pickupZone;
+
+        // Prices the admin has already saved for this pickup zone.
+        $saved = $pickupZone
+            ? ZonePrice::where('pickup_zone', $pickupZone)->pluck('price', 'delivery_zone')
+            : collect();
 
         $zones = [];
         foreach ($zonePoints as $zone) {
             $destination = ['lat' => $zone['lat'], 'lng' => $zone['lng']];
             $distance = $this->priceService->resolveDistanceKm($pickupGeo, $destination);
-
-            if ($distance === null) {
-                $zones[] = [
-                    'code' => $zone['code'],
-                    'title' => $zone['title'],
-                    'area' => $zone['area'],
-                    'distance_km' => null,
-                    'delivery_fee' => null,
-                    'available' => false,
-                ];
-                continue;
-            }
-
-            $priceData = $this->priceService->calculatePrice($distance, $pickupZone, $zone['zone'], $zone['area']);
+            $calculated = $distance === null
+                ? null
+                : $this->priceService->calculatePrice($distance, $pickupZone ?? $zone['zone'], $zone['zone'], $zone['area'])['delivery_fee'];
+            $savedPrice = $saved->has($zone['zone']) ? (float) $saved->get($zone['zone']) : null;
 
             $zones[] = [
                 'code' => $zone['code'],
+                'zone' => $zone['zone'],
                 'title' => $zone['title'],
                 'area' => $zone['area'],
-                'distance_km' => (float) number_format($distance, 2, '.', ''),
-                'delivery_fee' => $priceData['delivery_fee'],
-                'available' => true,
+                'areas' => $zone['areas'],
+                'distance_km' => $distance === null ? null : (float) number_format($distance, 2, '.', ''),
+                'calculated_fee' => $calculated,
+                'saved_price' => $savedPrice,
+                'price' => $savedPrice ?? $calculated,
+                'available' => $distance !== null,
             ];
         }
 
@@ -242,11 +243,46 @@ class DeliveryCalculatorApiController extends Controller
                 'pickup' => [
                     'address' => $pickup,
                     'formatted_address' => $pickupGeo['formatted_address'],
-                    'zone' => $pickupZone === 'Unknown Zone' ? null : $pickupZone,
+                    'zone' => $pickupZone,
                 ],
                 'currency' => 'NGN',
                 'zones' => $zones,
             ],
+        ], 200);
+    }
+
+    /**
+     * Save the admin-set delivery price from a pickup zone to each delivery zone.
+     */
+    public function saveZoningPrices(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pickup_zone' => 'required|string|max:50',
+            'prices' => 'required|array|min:1',
+            'prices.*.delivery_zone' => 'required|string|max:50',
+            'prices.*.price' => 'nullable|numeric|min:0',
+        ]);
+
+        $saved = 0;
+        foreach ($validated['prices'] as $row) {
+            if ($row['price'] === null || $row['price'] === '') {
+                ZonePrice::where('pickup_zone', $validated['pickup_zone'])
+                    ->where('delivery_zone', $row['delivery_zone'])
+                    ->delete();
+                continue;
+            }
+
+            ZonePrice::updateOrCreate(
+                ['pickup_zone' => $validated['pickup_zone'], 'delivery_zone' => $row['delivery_zone']],
+                ['price' => $row['price']],
+            );
+            $saved++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Saved prices for {$validated['pickup_zone']}",
+            'saved' => $saved,
         ], 200);
     }
 
