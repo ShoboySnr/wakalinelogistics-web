@@ -177,31 +177,42 @@ class DeliveryCalculatorApiController extends Controller
             'pickup_address' => 'required|string|max:500',
         ]);
 
-        // A representative, well-geocoded point for each of the 12 zones.
+        // Each zone has a fixed centre point so pricing is deterministic (no
+        // per-request geocoding of an ambiguous area name). `area` is the label
+        // used for zone detection and the delivery-address premium rules.
         $zonePoints = [
-            ['code' => 'A', 'title' => 'Mainland — Ikeja & Alimosho', 'area' => 'Ikeja'],
-            ['code' => 'B', 'title' => 'Mainland — Ketu & Gbagada', 'area' => 'Gbagada'],
-            ['code' => 'C', 'title' => 'Mainland — Yaba, Surulere & Ebute Metta', 'area' => 'Yaba'],
-            ['code' => 'D', 'title' => 'Mainland — Festac & Mile 2', 'area' => 'Festac Town'],
-            ['code' => 'E', 'title' => 'Island — VI, Ikoyi & Lagos Island', 'area' => 'Victoria Island'],
-            ['code' => 'F', 'title' => 'Island — Lekki Phase 1 & 2, VGC & Chevron', 'area' => 'Lekki Phase 1'],
-            ['code' => 'G', 'title' => 'Island — Sangotedo, Epe & Ibeju-Lekki', 'area' => 'Sangotedo'],
-            ['code' => 'H', 'title' => 'Interstate — Berger & Ojodu', 'area' => 'Berger'],
-            ['code' => 'I', 'title' => 'Interstate — Ikorodu & Ota', 'area' => 'Ikorodu'],
-            ['code' => 'J', 'title' => 'Mainland — Ojo & Badagry Axis', 'area' => 'Ojo'],
-            ['code' => 'K', 'title' => 'Island — Ajah & Alpha Beach', 'area' => 'Ajah'],
-            ['code' => 'L', 'title' => 'Mainland — Oshodi, Isolo & Apapa', 'area' => 'Oshodi'],
+            ['code' => 'A', 'zone' => 'Zone A', 'title' => 'Mainland — Ikeja & Alimosho', 'area' => 'Ikeja', 'lat' => 6.6018, 'lng' => 3.3515],
+            ['code' => 'B', 'zone' => 'Zone B', 'title' => 'Mainland — Ketu & Gbagada', 'area' => 'Gbagada', 'lat' => 6.5485, 'lng' => 3.3897],
+            ['code' => 'C', 'zone' => 'Zone C', 'title' => 'Mainland — Yaba, Surulere & Ebute Metta', 'area' => 'Yaba', 'lat' => 6.5095, 'lng' => 3.3711],
+            ['code' => 'D', 'zone' => 'Zone D', 'title' => 'Mainland — Festac & Mile 2', 'area' => 'Festac', 'lat' => 6.4668, 'lng' => 3.2870],
+            ['code' => 'E', 'zone' => 'Zone E', 'title' => 'Island — VI, Ikoyi & Lagos Island', 'area' => 'Victoria Island', 'lat' => 6.4281, 'lng' => 3.4219],
+            ['code' => 'F', 'zone' => 'Zone F', 'title' => 'Island — Lekki Phase 1 & 2, VGC & Chevron', 'area' => 'Lekki Phase 1', 'lat' => 6.4433, 'lng' => 3.4731],
+            ['code' => 'H', 'zone' => 'Zone H', 'title' => 'Interstate — Berger & Ojodu', 'area' => 'Ojodu Berger', 'lat' => 6.6386, 'lng' => 3.3836],
+            ['code' => 'I', 'zone' => 'Zone I', 'title' => 'Interstate — Ikorodu', 'area' => 'Ikorodu', 'lat' => 6.6194, 'lng' => 3.5105],
+            ['code' => 'K', 'zone' => 'Zone K', 'title' => 'Island — Ajah & Alpha Beach', 'area' => 'Ajah', 'lat' => 6.4698, 'lng' => 3.5852],
+            ['code' => 'L', 'zone' => 'Zone L', 'title' => 'Mainland — Oshodi & Isolo', 'area' => 'Oshodi', 'lat' => 6.5547, 'lng' => 3.3417],
         ];
 
         $pickup = $validated['pickup_address'];
-        $pickupFormatted = null;
-        $pickupZone = null;
+        $pickupGeo = $this->priceService->geocodeAddress($pickup);
+        if (! $pickupGeo) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not resolve the pickup location. Try a more specific area name.',
+            ], 422);
+        }
+
+        $pickupZone = \App\Modules\DeliveryCalculator\Helpers\ZoneDetector::detectZone($pickup);
+        if ($pickupZone === 'Unknown Zone') {
+            $pickupZone = \App\Modules\DeliveryCalculator\Helpers\ZoneDetector::detectZone($pickupGeo['formatted_address']);
+        }
+
         $zones = [];
-
         foreach ($zonePoints as $zone) {
-            $result = $this->priceService->processDeliveryCalculation($pickup, $zone['area'].', Lagos');
+            $destination = ['lat' => $zone['lat'], 'lng' => $zone['lng']];
+            $distance = $this->priceService->resolveDistanceKm($pickupGeo, $destination);
 
-            if (isset($result['error'])) {
+            if ($distance === null) {
                 $zones[] = [
                     'code' => $zone['code'],
                     'title' => $zone['title'],
@@ -213,24 +224,16 @@ class DeliveryCalculatorApiController extends Controller
                 continue;
             }
 
-            $pickupFormatted = $pickupFormatted ?? ($result['pickup_formatted'] ?? $pickup);
-            $pickupZone = $pickupZone ?? $result['pickup_zone'];
+            $priceData = $this->priceService->calculatePrice($distance, $pickupZone, $zone['zone'], $zone['area']);
 
             $zones[] = [
                 'code' => $zone['code'],
                 'title' => $zone['title'],
                 'area' => $zone['area'],
-                'distance_km' => (float) number_format($result['distance_km'], 2, '.', ''),
-                'delivery_fee' => $result['delivery_fee'],
+                'distance_km' => (float) number_format($distance, 2, '.', ''),
+                'delivery_fee' => $priceData['delivery_fee'],
                 'available' => true,
             ];
-        }
-
-        if ($pickupFormatted === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Could not resolve the pickup location. Try a more specific area name.',
-            ], 422);
         }
 
         return response()->json([
@@ -238,8 +241,8 @@ class DeliveryCalculatorApiController extends Controller
             'data' => [
                 'pickup' => [
                     'address' => $pickup,
-                    'formatted_address' => $pickupFormatted,
-                    'zone' => $pickupZone,
+                    'formatted_address' => $pickupGeo['formatted_address'],
+                    'zone' => $pickupZone === 'Unknown Zone' ? null : $pickupZone,
                 ],
                 'currency' => 'NGN',
                 'zones' => $zones,
