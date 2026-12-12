@@ -168,6 +168,85 @@ class DeliveryCalculatorApiController extends Controller
         ], 200);
     }
 
+    /**
+     * Zoning pricing: for one pickup location, the delivery fee to every zone.
+     */
+    public function zoningPrice(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pickup_address' => 'required|string|max:500',
+        ]);
+
+        // A representative, well-geocoded point for each of the 12 zones.
+        $zonePoints = [
+            ['code' => 'A', 'title' => 'Mainland — Ikeja & Alimosho', 'area' => 'Ikeja'],
+            ['code' => 'B', 'title' => 'Mainland — Ketu & Gbagada', 'area' => 'Gbagada'],
+            ['code' => 'C', 'title' => 'Mainland — Yaba, Surulere & Ebute Metta', 'area' => 'Yaba'],
+            ['code' => 'D', 'title' => 'Mainland — Festac & Mile 2', 'area' => 'Festac Town'],
+            ['code' => 'E', 'title' => 'Island — VI, Ikoyi & Lagos Island', 'area' => 'Victoria Island'],
+            ['code' => 'F', 'title' => 'Island — Lekki Phase 1 & 2, VGC & Chevron', 'area' => 'Lekki Phase 1'],
+            ['code' => 'G', 'title' => 'Island — Sangotedo, Epe & Ibeju-Lekki', 'area' => 'Sangotedo'],
+            ['code' => 'H', 'title' => 'Interstate — Berger & Ojodu', 'area' => 'Berger'],
+            ['code' => 'I', 'title' => 'Interstate — Ikorodu & Ota', 'area' => 'Ikorodu'],
+            ['code' => 'J', 'title' => 'Mainland — Ojo & Badagry Axis', 'area' => 'Ojo'],
+            ['code' => 'K', 'title' => 'Island — Ajah & Alpha Beach', 'area' => 'Ajah'],
+            ['code' => 'L', 'title' => 'Mainland — Oshodi, Isolo & Apapa', 'area' => 'Oshodi'],
+        ];
+
+        $pickup = $validated['pickup_address'];
+        $pickupFormatted = null;
+        $pickupZone = null;
+        $zones = [];
+
+        foreach ($zonePoints as $zone) {
+            $result = $this->priceService->processDeliveryCalculation($pickup, $zone['area'].', Lagos');
+
+            if (isset($result['error'])) {
+                $zones[] = [
+                    'code' => $zone['code'],
+                    'title' => $zone['title'],
+                    'area' => $zone['area'],
+                    'distance_km' => null,
+                    'delivery_fee' => null,
+                    'available' => false,
+                ];
+                continue;
+            }
+
+            $pickupFormatted = $pickupFormatted ?? ($result['pickup_formatted'] ?? $pickup);
+            $pickupZone = $pickupZone ?? $result['pickup_zone'];
+
+            $zones[] = [
+                'code' => $zone['code'],
+                'title' => $zone['title'],
+                'area' => $zone['area'],
+                'distance_km' => (float) number_format($result['distance_km'], 2, '.', ''),
+                'delivery_fee' => $result['delivery_fee'],
+                'available' => true,
+            ];
+        }
+
+        if ($pickupFormatted === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not resolve the pickup location. Try a more specific area name.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'pickup' => [
+                    'address' => $pickup,
+                    'formatted_address' => $pickupFormatted,
+                    'zone' => $pickupZone,
+                ],
+                'currency' => 'NGN',
+                'zones' => $zones,
+            ],
+        ], 200);
+    }
+
     public function getZones(): JsonResponse
     {
         return response()->json([
