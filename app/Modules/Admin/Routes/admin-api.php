@@ -29,6 +29,9 @@ Route::prefix('admin/v1')->name('api.admin.')->group(function () {
 
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+        // Metter — in-app delivery fee calculator (same engine as the public /metter)
+        Route::post('metter/calculate', [\App\Modules\DeliveryCalculator\Controllers\DeliveryCalculatorApiController::class, 'calculatePrice'])->name('metter.calculate');
+
         Route::get('orders/form-options', [OrderController::class, 'formOptions'])->name('orders.form-options');
         Route::post('orders/calculate-price', [OrderController::class, 'calculatePrice'])->name('orders.calculate-price');
         Route::get('orders/remittance', [OrderController::class, 'remittanceData'])->name('orders.remittance');

@@ -8,13 +8,13 @@ class ZoneDetector
         'Zone A' => [
             // Ikeja & Environs
             'Ikeja', 'Alausa', 'Allen', 'Opebi', 'Oregun', 'Toyin', 'Awolowo Way', 'Obafemi Awolowo',
-            'Mobolaji Bank Anthony', 'Acme', 'Anifowoshe', 'Adeniyi Jones', 'GRA Ikeja', 'Ikeja GRA',
+            'Mobolaji Bank Anthony', 'Anifowoshe', 'Adeniyi Jones', 'GRA Ikeja', 'Ikeja GRA',
             'Kay Farms', 'Kayfarm', 'Kay Farm', 'Rotimi Williams', 'Chief Rotimi Williams',
             'Computer Village', 'Oba Akran', 'Kudirat Abiola',
             // Agege & Environs
             'Agege', 'Dopemu', 'Pen Cinema', 'Oke-Koto', 'Orile Agege', 'Mangoro', 'Cement', 'Abattoir',
             // Ogba & Environs
-            'Ogba', 'Wempco', 'Acme Road', 'Aguda', 'Omole Phase 1', 'Omole Phase 2', 'Omole',
+            'Ogba', 'Wempco', 'Aguda', 'Omole Phase 1', 'Omole Phase 2', 'Omole',
             // Iju & Environs
             'Iju', 'Iju Ishaga', 'Iju Fagba', 'Ifako', 'Ijaiye', 'Fagba', 'Abule Egba',
             // Ojokoro & Environs
